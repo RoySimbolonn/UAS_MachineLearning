@@ -1,3 +1,13 @@
+# Model files
 best_indobert_model/
 *.bin
 *.safetensors
+
+# Cache
+__pycache__/
+.cache/
+.env
+
+# OS
+.DS_Store
+Thumbs.db

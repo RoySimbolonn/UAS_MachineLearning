@@ -2,28 +2,38 @@ import streamlit as st
 import torch
 from transformers import AutoTokenizer, AutoModelForSequenceClassification
 
-# ===============================
-# LOAD MODEL & TOKENIZER
-# ===============================
-MODEL_PATH = "best_indobert_model"
+# =====================
+# CONFIG
+# =====================
+MODEL_NAME = "Masgeee/indobert-sentiment-uas"
 
+id_to_label = {
+    0: "Negatif",
+    1: "Netral",
+    2: "Positif"
+}
+
+# =====================
+# LOAD MODEL
+# =====================
 @st.cache_resource
 def load_model():
-    tokenizer = AutoTokenizer.from_pretrained(MODEL_PATH)
-    model = AutoModelForSequenceClassification.from_pretrained(MODEL_PATH)
+    tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
+    model = AutoModelForSequenceClassification.from_pretrained(MODEL_NAME)
+    model.eval()
     return tokenizer, model
 
 tokenizer, model = load_model()
 
-# ===============================
-# STREAMLIT UI
-# ===============================
-st.title("Analisis Sentimen Publik Terhadap Kebijakan PPN 12% pada Media Sosial X Menggunakan Model IndoBERT")
-st.write("Model: IndoBERT")
+# =====================
+# UI
+# =====================
+st.set_page_config(page_title="Analisis Sentimen PPN 12%", layout="centered")
 
-text = st.text_area("Masukkan teks untuk dianalisis:")
+st.title("📊 Analisis Sentimen PPN 12%")
+st.write("Model: **IndoBERT Fine-Tuned**")
 
-label_map = {0: "Negatif", 1: "Netral", 2: "Positif"}
+text = st.text_area("Masukkan teks:", height=150)
 
 if st.button("Prediksi Sentimen"):
     if text.strip() == "":
@@ -39,6 +49,11 @@ if st.button("Prediksi Sentimen"):
 
         with torch.no_grad():
             outputs = model(**inputs)
+            probs = torch.softmax(outputs.logits, dim=1)
+            conf, pred = torch.max(probs, dim=1)
 
-        prediction = torch.argmax(outputs.logits, dim=1).item()
-        st.success(f"Hasil Prediksi: **{label_map[prediction]}**")
+        label = id_to_label[pred.item()]
+        confidence = conf.item() * 100
+
+        st.success(f"**Sentimen: {label}**")
+        st.info(f"Tingkat kepercayaan: **{confidence:.2f}%**")
